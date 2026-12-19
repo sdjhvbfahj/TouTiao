@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from config import db_conf
 from crud import news
@@ -21,4 +21,27 @@ async def get_categories(db: AsyncSession = Depends(db_conf.get_database), skip:
         "code": 200,
         "message": "success",
         "data": categories
+    }
+
+# 获取新闻列表: categoryId-分类ID, page-页码,默认为1, pageSize-每页显示的新闻数量,最大为100,默认为10
+@router.get("/list")
+async def get_news_list(
+        # alias别名: 前端所传递的字段, 方便后端命名规范
+        category_id: int = Query(..., alias="categoryId"),
+        page: int = Query(1, ge=1),
+        page_size: int = Query(10, ge=1, le=100),
+        db: AsyncSession = Depends(db_conf.get_database)
+):
+    list = await news.get_news_list(db, category_id, page, page_size)
+    total = await news.get_news_count(db, category_id)
+    # 判断是否有更多新闻, 跳过的数量+新展示的数量 < 总数
+    hasMore = True if page * page_size < total else False
+    return {
+        "code": 200,
+        "message": "success",
+        "data": {
+            "list": list,
+            "total": total,
+            "hasMore": hasMore
+        }
     }
