@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from config import db_conf
 from crud import news
@@ -43,5 +43,32 @@ async def get_news_list(
             "list": list,
             "total": total,
             "hasMore": hasMore
+        }
+    }
+
+# 获取新闻详情: 新闻详情 + 浏览量+1 + 相关推荐
+@router.get("/detail")
+async def get_news_detail(news_id: int = Query(..., alias="id"), db: AsyncSession = Depends(db_conf.get_database)):
+    # 返回新闻详情
+    news_detail = await news.get_news_detail(db, news_id)
+    if not news_detail:
+        raise HTTPException(status_code=404, detail="新闻不存在")
+    # 浏览量+1
+    await news.news_views_add(db, news_id)
+    # 返回推荐新闻
+    relatedNews = await news.get_related_news(db, news_detail.id, news_detail.category_id)
+    return {
+        "code": 200,
+        "message": "success",
+        "data": {
+            "id": news_detail.id,
+            "title": news_detail.title,
+            "content": news_detail.content,
+            "image": news_detail.image,
+            "author": news_detail.author,
+            "publishTime": news_detail.publish_time,
+            "categoryId": news_detail.category_id,
+            "views": news_detail.views,
+            "relatedNews": relatedNews
         }
     }

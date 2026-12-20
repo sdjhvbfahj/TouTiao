@@ -25,5 +25,6 @@ async def get_database():
             await session.commit() # 提交事务
         except Exception:
             await session.rollback() # 有异常, 回滚
+            raise # 重新抛出异常, 防止异常被吞掉
         finally:
             await session.close() # 关闭会话
