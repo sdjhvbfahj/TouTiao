@@ -24,7 +24,7 @@ async def register_user(db: AsyncSession, user_data: UserAccount):
 # 生成 Token
 async def create_token(db: AsyncSession, user_id: int):
     # 创建Token -> 判断是否存在Token -> 更新或新增Token
-    token = uuid.uuid4()
+    token = str(uuid.uuid4())
     expires_at = datetime.now() + timedelta(days=7) # timedelta(days=7) 表示7天, 括号内可以加hours,minutes,seconds表示时分秒
     stmt = select(UserToken).where(UserToken.user_id == user_id)
     result = await db.execute(stmt)

@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette import status
 from config.db_conf import get_database
-from schemas.user import UserAccount
+from schemas.user import UserAccount, UserAuthResponse, UserInfoResponse
 from crud import user
+from utils.response import success_response
 
 # 创建 user 路由
 router = APIRouter(prefix="/api/user", tags=["user"])
@@ -16,16 +17,5 @@ async def user_register(user_data: UserAccount, db: AsyncSession = Depends(get_d
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="用户已经存在！")
   the_user = await user.register_user(db, user_data)
   token = await user.create_token(db, the_user.id)
-  return {
-    "code": 200,
-    "message": "注册成功",
-    "data": {
-      "token": token,
-      "userInfo": {
-        "id": the_user.id,
-        "username": the_user.username,
-        "bio": the_user.bio,
-        "avatar": the_user.avatar
-      }
-    }
-  }
+  register_data = UserAuthResponse(token=token, userInfo=UserInfoResponse.model_validate(the_user))
+  return success_response(message="注册成功", data=register_data)
